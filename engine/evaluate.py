@@ -73,9 +73,9 @@ def evaluate(t, inputs=None, seed=1):
         rot = math.degrees(0.03 * math.sin(t * 5))
         scale_y = 1 + 0.012 * math.sin(t * 2.2)
     else:  # idle-like: breathing, weight shift, head tilt
-        scale_y = 1 + 0.012 * math.sin(t * 2.2)
-        x += 4 * math.sin(t * 0.9)
-        rot = math.degrees(0.01 * math.sin(t * 1.3))
+        scale_y = 1 + 0.012 * math.sin(t * 2.2) + 0.004 * math.sin(t * 3.71)
+        x += 4 * math.sin(t * 0.9) + 1.6 * math.sin(t * 2.357)
+        rot = math.degrees(0.01 * math.sin(t * 1.3) + 0.004 * math.sin(t * 3.403))
 
     gesture_name = inp.get("gesture")
     if gesture_name in GESTURES and not talking:
@@ -87,11 +87,30 @@ def evaluate(t, inputs=None, seed=1):
         exit_ = min(1.0, max(0.0, (dur - local) / 0.25))
         env = min(entry, exit_)
         ease = env * env * (3 - 2 * env)
-        tilt = 2.5 if gesture_name == "shrugging" else 0.0
-        return [{"asset": f"avatar-pack/{GESTURES[gesture_name]}",
-                 "x": x, "y": y - 14 * ease, "scale_y": scale_y,
-                 "rotation_deg": rot + tilt * ease, "flip": flip,
-                 "alpha": 0.25 + 0.75 * ease, "gesture_env": ease}]
+        # gesture-specific procedural hold motion (head/shoulder approx)
+        prof = {  # sway_amp, sway_freq, bob_amp, bob_freq, tilt
+            "explaining": (5, 1.7, 4, 2.3, 0), "questioning": (3, 1.1, 2, 1.9, -2),
+            "shrugging": (2, 2.6, 10, 2.6, 2.5), "pointing": (6, 2.1, 3, 2.9, 0),
+            "annoyed": (1.5, 0.8, 1, 1.4, 0), "concluding": (3, 1.3, 5, 2.0, 0),
+        }.get(gesture_name, (3, 1.3, 3, 2.0, 0))
+        sway = prof[0] * math.sin(t * prof[1]) + 0.4 * prof[0] * math.sin(t * prof[1] * 2.618)
+        bob = prof[2] * abs(math.sin(t * prof[3]))
+        expr_map = {"explaining": "neutral", "questioning": "confused",
+                    "shrugging": "smug", "pointing": "neutral",
+                    "annoyed": "angry", "concluding": "smug"}
+        item = {"asset": f"avatar-pack/{GESTURES[gesture_name]}",
+                "x": x + sway * ease, "y": y - 14 * ease - bob * ease,
+                "scale_y": scale_y, "rotation_deg": rot + prof[4] * ease,
+                "flip": flip, "alpha": 0.25 + 0.75 * ease,
+                "gesture_env": ease, "expression": expr_map.get(gesture_name)}
+        prev = inp.get("prev_gesture")
+        if prev in GESTURES and local < 0.3:  # crossfade transition
+            k = local / 0.3
+            old = dict(item, asset=f"avatar-pack/{GESTURES[prev]}",
+                       alpha=1 - k, gesture_env=1 - k)
+            item = dict(item, alpha=k)
+            return [old, item]
+        return [item]
     if talking:
         # Bust presenter pose with mouth set; phoneme wins, amplitude fallback.
         if phoneme in VISEME:

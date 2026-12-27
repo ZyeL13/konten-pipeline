@@ -40,9 +40,9 @@ function evaluate(t, inputs, seed) {
     rot = 0.03 * Math.sin(t * 5) * 180 / Math.PI;
     scaleY = 1 + 0.012 * Math.sin(t * 2.2);
   } else {
-    scaleY = 1 + 0.012 * Math.sin(t * 2.2);
-    x += 4 * Math.sin(t * 0.9);
-    rot = 0.01 * Math.sin(t * 1.3) * 180 / Math.PI;
+    scaleY = 1 + 0.012 * Math.sin(t * 2.2) + 0.004 * Math.sin(t * 3.71);
+    x += 4 * Math.sin(t * 0.9) + 1.6 * Math.sin(t * 2.357);
+    rot = (0.01 * Math.sin(t * 1.3) + 0.004 * Math.sin(t * 3.403)) * 180 / Math.PI;
   }
   if (inp.gesture in GESTURES && !inp.talking) {
     const start = inp.gesture_start || 0, dur = inp.gesture_dur || 2;
@@ -51,10 +51,26 @@ function evaluate(t, inputs, seed) {
     const exit = Math.min(1, Math.max(0, (dur - local) / 0.25));
     const env = Math.min(entry, exit);
     const ease = env * env * (3 - 2 * env);
-    const tilt = inp.gesture === "shrugging" ? 2.5 : 0;
-    return [{asset: "avatar-pack/" + GESTURES[inp.gesture], x, y: y - 14 * ease,
-             scale_y: scaleY, rotation_deg: rot + tilt * ease, flip,
-             alpha: 0.25 + 0.75 * ease, gesture_env: ease}];
+    const prof = {explaining:[5,1.7,4,2.3,0],questioning:[3,1.1,2,1.9,-2],
+      shrugging:[2,2.6,10,2.6,2.5],pointing:[6,2.1,3,2.9,0],
+      annoyed:[1.5,0.8,1,1.4,0],concluding:[3,1.3,5,2.0,0]}[inp.gesture] || [3,1.3,3,2.0,0];
+    const sway = prof[0]*Math.sin(t*prof[1]) + 0.4*prof[0]*Math.sin(t*prof[1]*2.618);
+    const bob = prof[2]*Math.abs(Math.sin(t*prof[3]));
+    const exprMap = {explaining:"neutral",questioning:"confused",shrugging:"smug",
+      pointing:"neutral",annoyed:"angry",concluding:"smug"};
+    const item = {asset: "avatar-pack/" + GESTURES[inp.gesture],
+      x: x + sway*ease, y: y - 14*ease - bob*ease, scale_y: scaleY,
+      rotation_deg: rot + prof[4]*ease, flip,
+      alpha: 0.25 + 0.75*ease, gesture_env: ease,
+      expression: exprMap[inp.gesture]};
+    if (inp.prev_gesture in GESTURES && local < 0.3) {
+      const k = local / 0.3;
+      const old = Object.assign({}, item,
+        {asset: "avatar-pack/" + GESTURES[inp.prev_gesture], alpha: 1-k, gesture_env: 1-k});
+      item.alpha = k;
+      return [old, item];
+    }
+    return [item];
   }
   if (inp.talking) {
     const amp = inp.amplitude || 0;

@@ -1,0 +1,62 @@
+// Deterministic character animation evaluator (JS mirror of evaluate.py).
+// Contract: no clock reads, seeded blink only, frame-rate independent,
+// state axes separate: body / expression / mouth / blink / gesture.
+const BODY_POSES = {idle:"berdiri",walking:"jalan",running:"lari",
+  sitting:"duduk-bosan",crossing:"silang",scratching:"garuk-kepala",
+  celebrating:"jempol",disappointed:"duduk-capek",turning:"samping"};
+const EXPRESSIONS = {neutral:"wajah-netral",angry:"wajah-marah",
+  surprised:"wajah-kaget",smug:"wajah-senyum",tired:"wajah-capek",sad:"wajah-tunduk"};
+const MOUTH = {closed:"hook-closed",half:"hook-half",wide:"hook-wide",o:"hook-o"};
+const VISEME = {a:"wide",e:"half",i:"half",o:"o",u:"o",
+  m:"closed",b:"closed",p:"closed",sil:"closed"};
+
+function blinkAt(t, seed) {
+  const cycle = Math.floor(t / 2.7);
+  const frac = t - cycle * 2.7;
+  const jitter = ((seed * 2654435761 + cycle * 40503) % 1000) / 1000;
+  const start = 2.2 + jitter * 0.45;
+  return start <= frac && frac <= start + 0.12;
+}
+
+function evaluate(t, inputs, seed) {
+  const inp = inputs || {};
+  seed = seed === undefined ? 1 : seed;
+  const body = inp.body || "idle";
+  let x = 0, y = 0, scaleY = 1, rot = 0, flip = false;
+  if (body === "walking" || body === "running") {
+    const f = body === "running" ? 9 : 6;
+    y -= Math.abs(Math.sin(t * f)) * (body === "running" ? 22 : 12);
+    rot = 0.03 * Math.sin(t * f) * 180 / Math.PI;
+    x += Math.sin(t * 0.55) * 190;
+    flip = Math.cos(t * 0.55) < 0;
+    scaleY = 1 + 0.02 * Math.sin(t * f * 2);
+  } else if (body === "celebrating") {
+    y -= Math.abs(Math.sin(t * 5)) * 26;
+    rot = 0.04 * Math.sin(t * 5) * 180 / Math.PI;
+  } else if (body === "scratching") {
+    rot = 0.03 * Math.sin(t * 5) * 180 / Math.PI;
+    scaleY = 1 + 0.012 * Math.sin(t * 2.2);
+  } else {
+    scaleY = 1 + 0.012 * Math.sin(t * 2.2);
+    x += 4 * Math.sin(t * 0.9);
+    rot = 0.01 * Math.sin(t * 1.3) * 180 / Math.PI;
+  }
+  if (inp.talking) {
+    const amp = inp.amplitude || 0;
+    let mouth;
+    if (inp.phoneme in VISEME) mouth = VISEME[inp.phoneme];
+    else if (amp < 0.04) mouth = "closed";
+    else if (amp < 0.24) mouth = "half";
+    else mouth = "wide";
+    const asset = (blinkAt(t, seed) && mouth !== "wide") ? "hook-blink" : MOUTH[mouth];
+    return [{asset: "avatar-pack/" + asset, x, y, scale_y: scaleY,
+             rotation_deg: rot, flip, mouth}];
+  }
+  let asset = BODY_POSES[body] || "berdiri";
+  if (body === "turning" && Math.floor(t * 1.4) % 3 === 1) asset = "belakang";
+  if (inp.gesture === "pointing") { asset = "nunjuk-kamera"; x += 8 * Math.sin(t * 3); }
+  if (inp.expression in EXPRESSIONS && body === "idle") asset = EXPRESSIONS[inp.expression];
+  return [{asset: "sprite-pack/" + asset, x, y, scale_y: scaleY,
+           rotation_deg: rot, flip}];
+}
+if (typeof module !== "undefined") module.exports = {evaluate};

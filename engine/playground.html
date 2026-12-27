@@ -12,6 +12,8 @@ button,select{margin:3px;padding:6px 10px}</style></head><body>
 </select></label>
 <label>Speed <input id="spd" type="range" min="0.3" max="2" step="0.1" value="1"></label>
 <button id="pause">Pause</button>
+<div id="gestures"></div>
+<script src="evaluate.js"></script>
 <script>
 const SP="../assets/sprite-pack/", AV="../assets/avatar-pack/";
 const STATES={
@@ -56,5 +58,9 @@ function frame(now){
  ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
  ctx.fillStyle="#333";ctx.font="bold 26px sans-serif";ctx.fillText(cur.toUpperCase(),24,40);
 }
+const gbox=document.getElementById("gestures");
+["explaining","questioning","shrugging","pointing","annoyed","concluding"].forEach(g=>{
+ let b=document.createElement("button");b.textContent="gesture:"+g;
+ b.onclick=()=>{cur="gesture:"+g;t0=performance.now()};gbox.appendChild(b)});
 requestAnimationFrame(frame);
 </script></body></html>

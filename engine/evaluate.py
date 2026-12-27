@@ -23,6 +23,12 @@ EXPRESSIONS = {
 }
 MOUTH = {"closed": "hook-closed", "half": "hook-half",
          "wide": "hook-wide", "o": "hook-o"}
+GESTURES = {  # bust poses; mouth set exists only for open_palm (hook)
+    "open_palm": "hook", "pointing": "nunjuk", "explaining": "hook",
+    "questioning": "skeptis", "shrugging": "hook", "annoyed": "tegas",
+    "concluding": "jempol", "thinking": "mikir", "surprised": "kaget",
+    "tired": "capek",
+}
 VISEME = {  # phoneme -> mouth shape; amplitude is fallback only
     "a": "wide", "e": "half", "i": "half", "o": "o", "u": "o",
     "m": "closed", "b": "closed", "p": "closed", "sil": "closed",
@@ -71,6 +77,21 @@ def evaluate(t, inputs=None, seed=1):
         x += 4 * math.sin(t * 0.9)
         rot = math.degrees(0.01 * math.sin(t * 1.3))
 
+    gesture_name = inp.get("gesture")
+    if gesture_name in GESTURES and not talking:
+        # entry/hold/exit envelope, deterministic in t
+        start = float(inp.get("gesture_start", 0.0))
+        dur = float(inp.get("gesture_dur", 2.0))
+        local = t - start
+        entry = min(1.0, max(0.0, local / 0.25))
+        exit_ = min(1.0, max(0.0, (dur - local) / 0.25))
+        env = min(entry, exit_)
+        ease = env * env * (3 - 2 * env)
+        tilt = 2.5 if gesture_name == "shrugging" else 0.0
+        return [{"asset": f"avatar-pack/{GESTURES[gesture_name]}",
+                 "x": x, "y": y - 14 * ease, "scale_y": scale_y,
+                 "rotation_deg": rot + tilt * ease, "flip": flip,
+                 "alpha": 0.25 + 0.75 * ease, "gesture_env": ease}]
     if talking:
         # Bust presenter pose with mouth set; phoneme wins, amplitude fallback.
         if phoneme in VISEME:

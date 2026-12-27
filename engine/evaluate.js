@@ -7,6 +7,9 @@ const BODY_POSES = {idle:"berdiri",walking:"jalan",running:"lari",
 const EXPRESSIONS = {neutral:"wajah-netral",angry:"wajah-marah",
   surprised:"wajah-kaget",smug:"wajah-senyum",tired:"wajah-capek",sad:"wajah-tunduk"};
 const MOUTH = {closed:"hook-closed",half:"hook-half",wide:"hook-wide",o:"hook-o"};
+const GESTURES = {open_palm:"hook",pointing:"nunjuk",explaining:"hook",
+  questioning:"skeptis",shrugging:"hook",annoyed:"tegas",concluding:"jempol",
+  thinking:"mikir",surprised:"kaget",tired:"capek"};
 const VISEME = {a:"wide",e:"half",i:"half",o:"o",u:"o",
   m:"closed",b:"closed",p:"closed",sil:"closed"};
 
@@ -40,6 +43,18 @@ function evaluate(t, inputs, seed) {
     scaleY = 1 + 0.012 * Math.sin(t * 2.2);
     x += 4 * Math.sin(t * 0.9);
     rot = 0.01 * Math.sin(t * 1.3) * 180 / Math.PI;
+  }
+  if (inp.gesture in GESTURES && !inp.talking) {
+    const start = inp.gesture_start || 0, dur = inp.gesture_dur || 2;
+    const local = t - start;
+    const entry = Math.min(1, Math.max(0, local / 0.25));
+    const exit = Math.min(1, Math.max(0, (dur - local) / 0.25));
+    const env = Math.min(entry, exit);
+    const ease = env * env * (3 - 2 * env);
+    const tilt = inp.gesture === "shrugging" ? 2.5 : 0;
+    return [{asset: "avatar-pack/" + GESTURES[inp.gesture], x, y: y - 14 * ease,
+             scale_y: scaleY, rotation_deg: rot + tilt * ease, flip,
+             alpha: 0.25 + 0.75 * ease, gesture_env: ease}];
   }
   if (inp.talking) {
     const amp = inp.amplitude || 0;

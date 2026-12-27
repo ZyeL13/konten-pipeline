@@ -39,7 +39,7 @@ def _blink(t, seed):
     """Irregular blink: period varies deterministically with seed+cycle."""
     cycle = int(t // 2.7)
     frac = t - cycle * 2.7
-    jitter = ((seed * 2654435761 + cycle * 40503) % 1000) / 1000.0
+    jitter = (((seed * 2654435761 + cycle * 40503) % 1000) + 1000) % 1000 / 1000.0
     start = 2.2 + jitter * 0.45
     return start <= frac <= start + 0.12
 
@@ -95,21 +95,23 @@ def evaluate(t, inputs=None, seed=1):
         }.get(gesture_name, (3, 1.3, 3, 2.0, 0))
         sway = prof[0] * math.sin(t * prof[1]) + 0.4 * prof[0] * math.sin(t * prof[1] * 2.618)
         bob = prof[2] * abs(math.sin(t * prof[3]))
-        expr_map = {"explaining": "neutral", "questioning": "confused",
-                    "shrugging": "smug", "pointing": "neutral",
-                    "annoyed": "angry", "concluding": "smug"}
+        # Face comes from the gesture asset itself; no separate expression
+        # label is emitted (a confused asset does not exist yet).
         item = {"asset": f"avatar-pack/{GESTURES[gesture_name]}",
                 "x": x + sway * ease, "y": y - 14 * ease - bob * ease,
                 "scale_y": scale_y, "rotation_deg": rot + prof[4] * ease,
-                "flip": flip, "alpha": 0.25 + 0.75 * ease,
-                "gesture_env": ease, "expression": expr_map.get(gesture_name)}
+                "flip": flip, "alpha": ease,
+                "gesture_env": ease}
+        if local < 0 or local > dur:
+            return evaluate(t, {"body": "idle"}, seed=seed)
         prev = inp.get("prev_gesture")
-        if prev in GESTURES and local < 0.3:  # crossfade transition
+        if prev in GESTURES and GESTURES[prev] != GESTURES[gesture_name] \
+                and 0 <= local < 0.3:  # crossfade, old item keeps own transform
             k = local / 0.3
-            old = dict(item, asset=f"avatar-pack/{GESTURES[prev]}",
-                       alpha=1 - k, gesture_env=1 - k)
-            item = dict(item, alpha=k)
-            return [old, item]
+            old = evaluate(t, {"gesture": prev, "gesture_start": start - dur,
+                               "gesture_dur": dur + 0.3}, seed=seed)[0]
+            old = dict(old, alpha=1 - k, gesture_env=1 - k)
+            return [old, dict(item, alpha=k)]
         return [item]
     if talking:
         # Bust presenter pose with mouth set; phoneme wins, amplitude fallback.

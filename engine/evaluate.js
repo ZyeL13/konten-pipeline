@@ -16,7 +16,7 @@ const VISEME = {a:"wide",e:"half",i:"half",o:"o",u:"o",
 function blinkAt(t, seed) {
   const cycle = Math.floor(t / 2.7);
   const frac = t - cycle * 2.7;
-  const jitter = ((seed * 2654435761 + cycle * 40503) % 1000) / 1000;
+  const jitter = (((seed * 2654435761 + cycle * 40503) % 1000) + 1000) % 1000 / 1000;
   const start = 2.2 + jitter * 0.45;
   return start <= frac && frac <= start + 0.12;
 }
@@ -45,7 +45,8 @@ function evaluate(t, inputs, seed) {
     rot = (0.01 * Math.sin(t * 1.3) + 0.004 * Math.sin(t * 3.403)) * 180 / Math.PI;
   }
   if (inp.gesture in GESTURES && !inp.talking) {
-    const start = inp.gesture_start || 0, dur = inp.gesture_dur || 2;
+    const start = inp.gesture_start === undefined ? 0 : inp.gesture_start;
+    const dur = inp.gesture_dur === undefined ? 2 : inp.gesture_dur;
     const local = t - start;
     const entry = Math.min(1, Math.max(0, local / 0.25));
     const exit = Math.min(1, Math.max(0, (dur - local) / 0.25));
@@ -56,17 +57,18 @@ function evaluate(t, inputs, seed) {
       annoyed:[1.5,0.8,1,1.4,0],concluding:[3,1.3,5,2.0,0]}[inp.gesture] || [3,1.3,3,2.0,0];
     const sway = prof[0]*Math.sin(t*prof[1]) + 0.4*prof[0]*Math.sin(t*prof[1]*2.618);
     const bob = prof[2]*Math.abs(Math.sin(t*prof[3]));
-    const exprMap = {explaining:"neutral",questioning:"confused",shrugging:"smug",
-      pointing:"neutral",annoyed:"angry",concluding:"smug"};
     const item = {asset: "avatar-pack/" + GESTURES[inp.gesture],
       x: x + sway*ease, y: y - 14*ease - bob*ease, scale_y: scaleY,
       rotation_deg: rot + prof[4]*ease, flip,
-      alpha: 0.25 + 0.75*ease, gesture_env: ease,
-      expression: exprMap[inp.gesture]};
-    if (inp.prev_gesture in GESTURES && local < 0.3) {
+      alpha: ease, gesture_env: ease};
+    if (local < 0 || local > dur) return evaluate(t, {body: "idle"}, seed);
+    if (inp.prev_gesture in GESTURES &&
+        GESTURES[inp.prev_gesture] !== GESTURES[inp.gesture] &&
+        local >= 0 && local < 0.3) {
       const k = local / 0.3;
-      const old = Object.assign({}, item,
-        {asset: "avatar-pack/" + GESTURES[inp.prev_gesture], alpha: 1-k, gesture_env: 1-k});
+      const old = evaluate(t, {gesture: inp.prev_gesture,
+        gesture_start: start - dur, gesture_dur: dur + 0.3}, seed)[0];
+      old.alpha = 1 - k; old.gesture_env = 1 - k;
       item.alpha = k;
       return [old, item];
     }

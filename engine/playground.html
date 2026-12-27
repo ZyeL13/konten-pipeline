@@ -1,0 +1,60 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>Character Animation Playground</title>
+<style>body{font-family:sans-serif;background:#e8e8e8;margin:20px}
+canvas{background:#f4f4f4;border:1px solid #bbb;display:block}
+button,select{margin:3px;padding:6px 10px}</style></head><body>
+<h2>Character Animation Playground</h2>
+<canvas id="c" width="720" height="720"></canvas>
+<div id="states"></div>
+<label>Ekspresi bust: <select id="expr">
+<option>hook</option><option>skeptis</option><option>mikir</option><option>kaget</option>
+<option>jempol</option><option>nunjuk</option><option>tegas</option><option>capek</option>
+</select></label>
+<label>Speed <input id="spd" type="range" min="0.3" max="2" step="0.1" value="1"></label>
+<button id="pause">Pause</button>
+<script>
+const SP="../assets/sprite-pack/", AV="../assets/avatar-pack/";
+const STATES={
+ idle:{img:SP+"berdiri.webp",mode:"idle"}, talking:{img:AV+"hook.webp",mode:"talk",bust:1},
+ walking:{img:SP+"jalan.webp",mode:"walk"}, running:{img:SP+"lari.webp",mode:"run"},
+ turning:{img:SP+"samping.webp",mode:"turn"}, thinking:{img:AV+"mikir.webp",mode:"idle",bust:1},
+ pointing:{img:SP+"nunjuk-kamera.webp",mode:"point"}, sitting:{img:SP+"duduk-bosan.webp",mode:"idle"},
+ crossing:{img:SP+"silang.webp",mode:"idle"}, scratching:{img:SP+"garuk-kepala.webp",mode:"scratch"},
+ reacting:{img:SP+"wajah-kaget.webp",mode:"react"}, celebrating:{img:SP+"jempol.webp",mode:"celebrate"},
+ disappointed:{img:SP+"duduk-capek.webp",mode:"idle"}, tired:{img:SP+"wajah-capek.webp",mode:"idle"}};
+let cur="idle",playing=true,t0=performance.now(),cache={};
+function img(src){if(!cache[src]){cache[src]=new Image();cache[src].src=src}return cache[src]}
+const box=document.getElementById("states");
+Object.keys(STATES).forEach(s=>{let b=document.createElement("button");b.textContent=s;
+ b.onclick=()=>{cur=s;t0=performance.now()};box.appendChild(b)});
+document.getElementById("pause").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play"};
+const ctx=document.getElementById("c").getContext("2d");
+function frame(now){
+ requestAnimationFrame(frame); if(!playing)return;
+ const spd=+document.getElementById("spd").value;
+ const t=(now-t0)/1000*spd, st=STATES[cur];
+ let src=st.img;
+ if(cur==="talking"){const ph=t%2.7;
+   src=AV+"hook-"+(ph>2.58?"blink":(Math.sin(t*7)>0.55?"wide":Math.sin(t*7)>0?"half":Math.sin(t*3.1)>0.6?"o":"closed"))+".webp"}
+ if(st.mode==="turn")src=SP+(Math.floor(t*1.4)%3===1?"belakang.webp":"samping.webp");
+ const im=img(src); ctx.clearRect(0,0,720,720);
+ ctx.fillStyle="#ddd";ctx.beginPath();ctx.ellipse(360,640,150,22,0,0,7);ctx.fill();
+ if(!im.complete||!im.naturalWidth)return;
+ let h=st.bust?560:520,w=h*im.naturalWidth/im.naturalHeight;
+ let x=360,y=640,rot=0,sy=1,flip=1;
+ const br=Math.sin(t*2.2);
+ if(st.mode==="idle"){sy=1+0.012*br;x+=4*Math.sin(t*0.9);rot=0.01*Math.sin(t*1.3)}
+ if(st.mode==="talk"){sy=1+0.02*Math.abs(Math.sin(t*7));rot=0.02*Math.sin(t*2.6);y-=3*Math.abs(Math.sin(t*3.5))}
+ if(st.mode==="walk"||st.mode==="run"){const f=st.mode==="run"?9:6;
+   y-=Math.abs(Math.sin(t*f))*(st.mode==="run"?22:12);rot=0.03*Math.sin(t*f);
+   x=360+Math.sin(t*0.55)*190;flip=Math.cos(t*0.55)>0?1:-1;sy=1+0.02*Math.sin(t*f*2)}
+ if(st.mode==="point"){x+=8*Math.sin(t*3);rot=0.015*Math.sin(t*3)}
+ if(st.mode==="scratch"){rot=0.03*Math.sin(t*5)}
+ if(st.mode==="react"){const k=Math.min(1,t*3);sy=0.85+0.15*k;y-=30*Math.sin(Math.min(1,t*2)*Math.PI)}
+ if(st.mode==="celebrate"){y-=Math.abs(Math.sin(t*5))*26;rot=0.04*Math.sin(t*5)}
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(flip,sy);
+ ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+ ctx.fillStyle="#333";ctx.font="bold 26px sans-serif";ctx.fillText(cur.toUpperCase(),24,40);
+}
+requestAnimationFrame(frame);
+</script></body></html>

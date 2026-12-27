@@ -1,0 +1,80 @@
+{
+ "character": "zyel",
+ "anchor": "feet-center",
+ "layers": {
+  "body": {
+   "belakang-samping": "sprite-pack/belakang-samping",
+   "belakang": "sprite-pack/belakang",
+   "berdiri-saku": "sprite-pack/berdiri-saku",
+   "berdiri": "sprite-pack/berdiri",
+   "cek-jam": "sprite-pack/cek-jam",
+   "duduk-bosan": "sprite-pack/duduk-bosan",
+   "duduk-capek": "sprite-pack/duduk-capek",
+   "duduk-silang": "sprite-pack/duduk-silang",
+   "garuk-kepala": "sprite-pack/garuk-kepala",
+   "jalan": "sprite-pack/jalan",
+   "jempol": "sprite-pack/jempol",
+   "lari": "sprite-pack/lari",
+   "marah": "sprite-pack/marah",
+   "nunduk-saku": "sprite-pack/nunduk-saku",
+   "nunjuk-kamera": "sprite-pack/nunjuk-kamera",
+   "samping": "sprite-pack/samping",
+   "santai": "sprite-pack/santai",
+   "silang": "sprite-pack/silang",
+   "wajah-capek": "sprite-pack/wajah-capek",
+   "wajah-kaget": "sprite-pack/wajah-kaget",
+   "wajah-marah": "sprite-pack/wajah-marah",
+   "wajah-netral": "sprite-pack/wajah-netral",
+   "wajah-senyum": "sprite-pack/wajah-senyum",
+   "wajah-tunduk": "sprite-pack/wajah-tunduk"
+  },
+  "expression": {
+   "wajah-capek": "sprite-pack/wajah-capek",
+   "wajah-kaget": "sprite-pack/wajah-kaget",
+   "wajah-marah": "sprite-pack/wajah-marah",
+   "wajah-netral": "sprite-pack/wajah-netral",
+   "wajah-senyum": "sprite-pack/wajah-senyum",
+   "wajah-tunduk": "sprite-pack/wajah-tunduk"
+  },
+  "bust": {
+   "capek": "avatar-pack/capek",
+   "hook-blink": "avatar-pack/hook-blink",
+   "hook-closed": "avatar-pack/hook-closed",
+   "hook-half": "avatar-pack/hook-half",
+   "hook-o": "avatar-pack/hook-o",
+   "hook-wide": "avatar-pack/hook-wide",
+   "hook": "avatar-pack/hook",
+   "hp": "avatar-pack/hp",
+   "idle-blink": "avatar-pack/idle-blink",
+   "jempol": "avatar-pack/jempol",
+   "kaget": "avatar-pack/kaget",
+   "laptop": "avatar-pack/laptop",
+   "mikir": "avatar-pack/mikir",
+   "nunjuk": "avatar-pack/nunjuk",
+   "skeptis": "avatar-pack/skeptis",
+   "tegas": "avatar-pack/tegas"
+  },
+  "mouth": {
+   "closed": "avatar-pack/hook-closed",
+   "half": "avatar-pack/hook-half",
+   "wide": "avatar-pack/hook-wide",
+   "o": "avatar-pack/hook-o"
+  },
+  "blink": {
+   "hook": "avatar-pack/hook-blink",
+   "idle": "avatar-pack/idle-blink"
+  }
+ },
+ "state_axes": [
+  "body",
+  "expression",
+  "mouth",
+  "blink",
+  "gesture"
+ ],
+ "determinism": {
+  "clock": "input-only",
+  "random": "seeded-only",
+  "framerate_independent": true
+ }
+}
